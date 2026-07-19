@@ -1,0 +1,472 @@
+{
+  "info": {
+    "_postman_id": "78b58722-955e-4c31-b797-10640f08fe7e",
+    "name": "Department Management API - Complete Scenarios",
+    "description": "Run folders in order. Select local files for multipart requests after import. Requests marked MANUAL require the condition described in the request description.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response uses ApiResponse envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('status', 'message', 'data');",
+          "    pm.expect(['SUCCESS', 'FAIL']).to.include(body.status);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "departmentId", "value": "", "type": "string" },
+    { "key": "employeeId", "value": "", "type": "string" },
+    { "key": "employeeEmail", "value": "", "type": "string" },
+    { "key": "boundaryEmployeeEmail", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01 - Departments",
+      "item": [
+        {
+          "name": "201 - Create valid department",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json();",
+            "pm.test('Department is returned', () => pm.expect(body.data.name).to.eql('Engineering'));",
+            "if (body.data && body.data.id) pm.collectionVariables.set('departmentId', body.data.id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Engineering\",\n  \"description\": \"Software development\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "201 - Name minimum boundary (5 chars)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"Sales\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "201 - Maximum boundaries (name 50, description 100)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\",\"description\":\"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "400 - Missing name",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('Name error is returned', () => pm.expect(pm.response.json().data.name).to.eql('Tên phòng ban không được để trống'));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"People operations\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "400 - Name shorter than 5",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Name size error is returned', () => pm.expect(pm.response.json().data.name).to.eql('Tên phòng ban phải từ 5-50 ký tự'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"HR\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "400 - Name longer than 50",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "400 - Description longer than 100",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Description size error is returned', () => pm.expect(pm.response.json().data.description).to.eql('Mô tả không được vượt quá 100 ký tự'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"Engineering\",\"description\":\"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        },
+        {
+          "name": "400 - Malformed JSON",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Malformed body message is returned', () => pm.expect(pm.response.json().message).to.eql('Nội dung yêu cầu không hợp lệ'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/departments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Employees",
+      "item": [
+        {
+          "name": "201 - Create valid employee",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('employeeEmail', `employee.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('Employee email is returned', () => pm.expect(body.data.email).to.eql(pm.collectionVariables.get('employeeEmail')));",
+              "if (body.data && body.data.id) pm.collectionVariables.set('employeeId', body.data.id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Nguyễn Văn An\",\n  \"email\": \"{{employeeEmail}}\",\n  \"phone\": \"0912345678\",\n  \"salary\": 8000000,\n  \"departmentId\": {{departmentId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "409 - Duplicate employee email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 409', () => pm.response.to.have.status(409));", "pm.test('Duplicate message is returned', () => pm.expect(pm.response.json().message).to.eql('Email đã được sử dụng'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn Bình\",\"email\":\"{{employeeEmail}}\",\"phone\":\"0812345678\",\"salary\":8000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "201 - Salary minimum boundary",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('boundaryEmployeeEmail', `boundary.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));", "pm.test('Minimum salary is accepted', () => pm.expect(pm.response.json().data.salary).to.eql(5000000));"] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn Bình\",\"email\":\"{{boundaryEmployeeEmail}}\",\"phone\":\"0312345678\",\"salary\":5000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Blank full name",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Full name error is returned', () => pm.expect(pm.response.json().data.fullName).to.eql('Họ tên không được để trống'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"\",\"email\":\"valid@example.com\",\"phone\":\"0912345678\",\"salary\":8000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Invalid email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Email error is returned', () => pm.expect(pm.response.json().data.email).to.eql('Email không hợp lệ'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"invalid-email\",\"phone\":\"0912345678\",\"salary\":8000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Invalid Vietnamese phone",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Phone error is returned', () => pm.expect(pm.response.json().data.phone).to.eql('Số điện thoại không hợp lệ'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"valid@example.com\",\"phone\":\"12345\",\"salary\":8000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Missing phone",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"valid@example.com\",\"salary\":8000000,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Salary below minimum",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Salary error is returned', () => pm.expect(pm.response.json().data.salary).to.eql('Lương phải từ 5000000'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"valid@example.com\",\"phone\":\"0912345678\",\"salary\":4999999,\"departmentId\":{{departmentId}}}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "400 - Missing department ID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"valid@example.com\",\"phone\":\"0912345678\",\"salary\":8000000}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        },
+        {
+          "name": "404 - Department does not exist",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));", "pm.test('Not found message is returned', () => pm.expect(pm.response.json().message).to.eql('Phòng ban không tồn tại'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Nguyễn Văn An\",\"email\":\"not-found@example.com\",\"phone\":\"0912345678\",\"salary\":8000000,\"departmentId\":9223372036854775807}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/v1/employees"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Employee Avatar",
+      "description": "Choose local files in Body after import. Run the valid employee request first so employeeId is populated.",
+      "item": [
+        {
+          "name": "200 - Upload valid JPG/JPEG/PNG under 2MB",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Avatar URL is stored', () => pm.expect(pm.response.json().data.avatarUrl).to.match(/^https:\\/\\//));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "description": "Select a JPG, JPEG, or PNG smaller than 2MB" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "400 - Upload PDF instead of image",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Format message is returned', () => pm.expect(pm.response.json().message).to.eql('Định dạng file không hợp lệ'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF file" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "400 - Image exactly 2MB boundary",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Size message is returned', () => pm.expect(pm.response.json().message).to.eql('Kích thước file phải nhỏ hơn 2MB'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "contentType": "image/png", "description": "Select an image with exactly 2,097,152 bytes" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "400 - Empty image file",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Empty file message is returned', () => pm.expect(pm.response.json().message).to.eql('File ảnh không được để trống'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "contentType": "image/png", "description": "Select a zero-byte file named empty.png" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "400 - Missing multipart file part",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Missing file message is returned', () => pm.expect(pm.response.json().message).to.eql('Thiếu file tải lên'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "400 - Invalid employee ID type",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Type message is returned', () => pm.expect(pm.response.json().message).to.eql('Tham số không hợp lệ'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "description": "Select a valid image" }] },
+            "url": "{{baseUrl}}/api/v1/employees/abc/avatar"
+          }
+        },
+        {
+          "name": "404 - Employee does not exist",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));", "pm.test('Not found message is returned', () => pm.expect(pm.response.json().message).to.eql('Nhân viên không tồn tại'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "description": "Select a valid image" }] },
+            "url": "{{baseUrl}}/api/v1/employees/9223372036854775807/avatar"
+          }
+        },
+        {
+          "name": "400 - Request larger than 10MB",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Request size message is returned', () => pm.expect(pm.response.json().message).to.eql('File vượt quá giới hạn 10MB'));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "contentType": "image/png", "description": "Select a file larger than 10MB" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        },
+        {
+          "name": "500 - MANUAL Cloudinary failure",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 500', () => pm.response.to.have.status(500));", "pm.test('Storage error is returned', () => pm.expect(pm.response.json().message).to.eql('Không thể lưu file'));"] } }],
+          "request": {
+            "description": "Manual fault-injection scenario: start the application with an invalid/unreachable Cloudinary configuration, then select a valid image.",
+            "method": "PUT",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "", "description": "Select a valid image" }] },
+            "url": "{{baseUrl}}/api/v1/employees/{{employeeId}}/avatar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Candidates",
+      "description": "Choose local files in Body after import. Cloudinary must allow PDF delivery.",
+      "item": [
+        {
+          "name": "201 - Apply with valid PDF",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));", "pm.test('CV URL is stored', () => pm.expect(pm.response.json().data.cvUrl).to.match(/^https:\\/\\//));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF under 10MB" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - Blank candidate name",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Name error is returned', () => pm.expect(pm.response.json().data.name).to.eql('Tên ứng viên không được để trống'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - Missing candidate email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Email required error is returned', () => pm.expect(pm.response.json().data.email).to.eql('Email không được để trống'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - Invalid candidate email",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Email format error is returned', () => pm.expect(pm.response.json().data.email).to.eql('Email không hợp lệ'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "invalid-email", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - Missing CV",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Missing CV message is returned', () => pm.expect(pm.response.json().message).to.eql('CV không được để trống'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - Empty CV",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Empty CV message is returned', () => pm.expect(pm.response.json().message).to.eql('CV không được để trống'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a zero-byte file named empty.pdf" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - CV is not PDF",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('PDF format message is returned', () => pm.expect(pm.response.json().message).to.eql('CV phải là file PDF'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "image/png", "description": "Select a PNG file" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "400 - CV request larger than 10MB",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', () => pm.response.to.have.status(400));", "pm.test('Request size message is returned', () => pm.expect(pm.response.json().message).to.eql('File vượt quá giới hạn 10MB'));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Nguyễn Văn An", "type": "text" },
+              { "key": "email", "value": "candidate@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a PDF larger than 10MB" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        },
+        {
+          "name": "500 - MANUAL Cloudinary failure and transaction rollback",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 500', () => pm.response.to.have.status(500));", "pm.test('Storage error is returned', () => pm.expect(pm.response.json().message).to.eql('Không thể lưu file'));"] } }],
+          "request": {
+            "description": "Manual fault-injection scenario: start the application with an invalid/unreachable Cloudinary configuration, submit a valid PDF, then verify the candidate row was not inserted. Automated rollback verification is in CandidateTransactionIntegrationTests.",
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "name", "value": "Rollback Candidate", "type": "text" },
+              { "key": "email", "value": "rollback@example.com", "type": "text" },
+              { "key": "cvFile", "type": "file", "src": "", "contentType": "application/pdf", "description": "Select a valid PDF" }
+            ] },
+            "url": "{{baseUrl}}/api/v1/candidates/apply"
+          }
+        }
+      ]
+    }
+  ]
+}
